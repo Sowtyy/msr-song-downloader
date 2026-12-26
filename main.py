@@ -1,5 +1,5 @@
 # Author: Sowtyy
-# Version: 1.0.0
+# Version: 1.1.0
 # Date: 2026/12/26
 
 from time import sleep
@@ -13,6 +13,8 @@ OUTPUT_DIR_PATH = "output"
 OUTPUT_SONGS_DIR_PATH = os.path.join(OUTPUT_DIR_PATH, "songs")
 OUTPUT_DOWNLOADED_SONGS_FILE_PATH = os.path.join(OUTPUT_DIR_PATH, "downloaded-song-ids.json")
 REQUEST_SLEEP_TIME = 1.0
+REQUEST_TIMEOUT = 30
+REQUEST_DOWNLOAD_ATTEMPTS = 5
 MSR_BASE_URL = "https://monster-siren.hypergryph.com"
 
 def try_func(func, default = None):
@@ -29,9 +31,9 @@ def bytes_to_human_size_str(byte: float):
   return f"{byte / 1024.0:.1f} PB"
 
 def sanitize_file_name(name: str, *, replacement: str = "_", default: str = "_"):
-    sanitized = re.sub(r'[<>:"/\\|?*\x00-\x1f]', replacement, name)
-    sanitized = sanitized.strip(" .")
-    return sanitized if sanitized else default
+  sanitized = re.sub(r'[<>:"/\\|?*\x00-\x1f]', replacement, name)
+  sanitized = sanitized.strip(" .")
+  return sanitized if sanitized else default
 
 def build_backspace_str(number: int):
   result = ""
@@ -50,21 +52,28 @@ def write_file_json(path: str, value):
   with open(path, "w", encoding = "utf-8") as file:
     json.dump(value, file, indent = 2, ensure_ascii = False)
 
-def fetch_and_stream_to_file(url: str, path: str):
-  with requests.get(url, stream = True, timeout = 10) as response:
-    response.raise_for_status()
-    size = int(response.headers.get("Content-Length") or 0)
-    fetched_size = 0
-    with open(path, "wb") as file:
-      for chunk in response.iter_content(chunk_size = 128 * 1024):
-        if not chunk:
-          continue
-        file.write(chunk)
-        fetched_size += len(chunk)
-        yield fetched_size, size
+def fetch_bytes_and_stream_to_file(url: str, path: str):
+  for attempt in range(REQUEST_DOWNLOAD_ATTEMPTS):
+    attempt_number = attempt + 1
+    try:
+      with requests.get(url, stream = True, timeout = REQUEST_TIMEOUT) as response:
+        response.raise_for_status()
+        size = int(response.headers.get("Content-Length") or 0)
+        fetched_size = 0
+        with open(path, "wb") as file:
+          for chunk in response.iter_content(chunk_size = 128 * 1024):
+            if not chunk:
+              continue
+            file.write(chunk)
+            fetched_size += len(chunk)
+            yield fetched_size, size
+    except (requests.ConnectionError, requests.Timeout):
+      if attempt_number >= REQUEST_DOWNLOAD_ATTEMPTS:
+        raise
+      sleep(REQUEST_SLEEP_TIME * attempt_number)
 
 def fetch_json(url: str):
-  response = requests.get(url, timeout = 10)
+  response = requests.get(url, timeout = REQUEST_TIMEOUT)
   response.raise_for_status()
   r_json = response.json()
   return r_json
@@ -146,7 +155,7 @@ def main():
     
     print("Downloading to file...", end = " ", flush = True)
     
-    for fetched_size, total_size in fetch_and_stream_to_file(song_source_url, song_file_path):
+    for fetched_size, total_size in fetch_bytes_and_stream_to_file(song_source_url, song_file_path):
       to_print_str = f"{fetched_size / total_size:.0%} {bytes_to_human_size_str(fetched_size)}..."
       print(f"{to_print_str}{build_backspace_str(len(to_print_str))}", end = "", flush = True)
     else:
