@@ -1,5 +1,5 @@
 # Author: Sowtyy
-# Version: 1.1.0
+# Version: 1.1.1
 # Date: 2026/12/26
 
 from time import sleep
@@ -68,7 +68,7 @@ def fetch_bytes_and_stream_to_file(url: str, path: str):
             fetched_size += len(chunk)
             yield fetched_size, size
       return
-    except (requests.ConnectionError, requests.Timeout):
+    except (requests.exceptions.ConnectionError, requests.exceptions.Timeout, requests.exceptions.ChunkedEncodingError):
       if attempt_number >= REQUEST_DOWNLOAD_ATTEMPTS:
         raise
       sleep(REQUEST_SLEEP_TIME * attempt_number)
