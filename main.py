@@ -67,6 +67,7 @@ def fetch_bytes_and_stream_to_file(url: str, path: str):
             file.write(chunk)
             fetched_size += len(chunk)
             yield fetched_size, size
+      return
     except (requests.ConnectionError, requests.Timeout):
       if attempt_number >= REQUEST_DOWNLOAD_ATTEMPTS:
         raise
