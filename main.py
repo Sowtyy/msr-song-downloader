@@ -49,8 +49,12 @@ def read_file_json(path: str):
     return json.load(file)
 
 def write_file_json(path: str, value):
-  with open(path, "w", encoding = "utf-8") as file:
+  dir_path = os.path.dirname(path)
+  file_name = os.path.basename(path)
+  temp_path = os.path.join(dir_path, file_name + ".tmp")
+  with open(temp_path, "w", encoding = "utf-8") as file:
     json.dump(value, file, indent = 2, ensure_ascii = False)
+  os.replace(temp_path, path)
 
 def fetch_bytes_and_stream_to_file(url: str, path: str):
   for attempt in range(REQUEST_DOWNLOAD_ATTEMPTS):
