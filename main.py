@@ -120,6 +120,10 @@ def main():
       songs_json_to_download.append(song_json)
 
   songs_json_to_download_len = len(songs_json_to_download)
+
+  if songs_json_to_download_len < 1:
+    print("All songs were already downloaded, nothing left to download.")
+    return
   
   print("Starting song downloads...")
   create_dir_if_not_exists(OUTPUT_SONGS_DIR_PATH)
