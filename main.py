@@ -171,7 +171,7 @@ def main():
 
     sleep_for_request()
 
-  print(f"Done. Downloaded {len(downloaded_song_ids)} / {songs_json_to_download_len} songs, skipped {skipped_song_count}.")
+  print(f"Done. Downloaded {len(downloaded_song_ids)} / {songs_json_len} songs in total, skipped {skipped_song_count} this session.")
 
 if __name__ == "__main__":
   main()
